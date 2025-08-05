@@ -1,0 +1,15 @@
+.git
+.gitignore
+README.md
+Dockerfile
+.dockerignore
+spec/
+docs/
+*.md
+.env*
+.idea/
+.vscode/
+*.log
+tmp/
+.crystal/
+lib/ 

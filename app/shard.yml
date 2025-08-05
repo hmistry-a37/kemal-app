@@ -1,0 +1,23 @@
+name: kemal-production-api
+version: 1.0.0
+
+authors:
+  - Your Name <your.email@example.com>
+
+targets:
+  kemal-api:
+    main: src/main.cr
+
+dependencies:
+  kemal:
+    github: kemalcr/kemal
+    version: ~> 1.7.0
+
+development_dependencies:
+  ameba:
+    github: crystal-ameba/ameba
+    version: ~> 1.6.0
+
+crystal: ">= 1.0.0"
+
+license: MIT 

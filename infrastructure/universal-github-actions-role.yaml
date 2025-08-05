@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Universal IAM Role for GitHub Actions - Reusable across all repositories'
+
+Parameters:
+  Environment:
+    Type: String
+    Description: Environment name for role identification
+    Default: production
+    AllowedValues: [staging, production, development, universal]
+
+Resources:
+  # Universal IAM Role for GitHub Actions
+  UniversalGitHubActionsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'universal-github-actions-role-${Environment}'
+      Description: !Sub 'Universal GitHub Actions role with full AWS access for ${Environment} environment'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub 'arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com'
+              StringLike:
+                'token.actions.githubusercontent.com:sub': 
+                  - 'repo:*:ref:refs/heads/main'
+                  - 'repo:*:ref:refs/heads/develop'
+                  - 'repo:*:ref:refs/heads/master'
+                  - 'repo:*:ref:refs/pull/*'
+                  - 'repo:*:ref:refs/tags/*'
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess
+
+  # CloudWatch Log Group for universal role
+  UniversalGitHubActionsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/github-actions/universal/${Environment}'
+      RetentionInDays: 30
+
+Outputs:
+  UniversalGitHubActionsRoleArn:
+    Description: ARN of the universal IAM role for GitHub Actions
+    Value: !GetAtt UniversalGitHubActionsRole.Arn
+    Export:
+      Name: !Sub 'universal-github-actions-role-${Environment}-ARN'
+
+  UniversalGitHubActionsRoleName:
+    Description: Name of the universal IAM role for GitHub Actions
+    Value: !Ref UniversalGitHubActionsRole
+    Export:
+      Name: !Sub 'universal-github-actions-role-${Environment}-Name'
+
+  LogGroupName:
+    Description: CloudWatch Log Group for universal GitHub Actions
+    Value: !Ref UniversalGitHubActionsLogGroup
+    Export:
+      Name: !Sub 'universal-github-actions-log-group-${Environment}-Name'
+
+  SetupInstructions:
+    Description: Instructions for using this universal role
+    Value: !Sub |
+      Universal GitHub Actions Role Setup:
+      
+      Role ARN: ${UniversalGitHubActionsRole.Arn}
+      
+      This role can be used by ANY GitHub repository in your AWS account.
+      Simply add this ARN as AWS_ROLE_ARN secret in any repository's GitHub Secrets.
+      
+      No need to create individual roles for each repository!
+      
+      Full AWS Access - Supports all AWS services including:
+      - Containers: ECR, ECS, EKS, Fargate
+      - Serverless: Lambda, API Gateway, EventBridge
+      - Databases: RDS, DynamoDB, ElastiCache
+      - Storage: S3, EFS, EBS
+      - Networking: VPC, Route53, CloudFront
+      - Compute: EC2, Batch, Lightsail
+      - Security: IAM, Secrets Manager, KMS
+      - Monitoring: CloudWatch, X-Ray, CloudTrail
+      - And much more...
